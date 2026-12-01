@@ -49,6 +49,8 @@ class UserPreferences(private val context: Context) {
         val lowPowerAuto: Boolean = true,
         /** 主题种子色；SYSTEM = 跟随安卓 Material You 官方色阶。 */
         val seedTheme: SeedTheme = SeedTheme.SYSTEM,
+        /** 首页「开启设备存储」引导是否已被用户关闭（点过“暂不开启”）——关掉后不再每次打开都提示。 */
+        val storageGuideDismissed: Boolean = false,
     )
 
     val flow: Flow<Prefs> = context.dataStore.data.map { prefs ->
@@ -63,6 +65,7 @@ class UserPreferences(private val context: Context) {
             lanDiscoveryEnabled = prefs[KEY_LAN_ENABLED] ?: false,
             lowPowerAuto = prefs[KEY_LOW_POWER] ?: true,
             seedTheme = SeedTheme.fromId(prefs[KEY_SEED_THEME]),
+            storageGuideDismissed = prefs[KEY_STORAGE_GUIDE_DISMISSED] ?: false,
         )
     }
 
@@ -127,6 +130,11 @@ class UserPreferences(private val context: Context) {
 
     suspend fun setSeedTheme(theme: SeedTheme) {
         context.dataStore.edit { it[KEY_SEED_THEME] = theme.id }
+    }
+
+    /** 用户点了首页「开启设备存储」引导的“暂不开启”：记住不再自动提示。 */
+    suspend fun setStorageGuideDismissed(dismissed: Boolean = true) {
+        context.dataStore.edit { it[KEY_STORAGE_GUIDE_DISMISSED] = dismissed }
     }
 
     // ------------------------------------------------------------ 编解码
@@ -206,5 +214,6 @@ class UserPreferences(private val context: Context) {
         val KEY_LAN_ENABLED = booleanPreferencesKey("lan_enabled")
         val KEY_LOW_POWER = booleanPreferencesKey("low_power")
         val KEY_SEED_THEME = stringPreferencesKey("seed_theme")
+        val KEY_STORAGE_GUIDE_DISMISSED = booleanPreferencesKey("storage_guide_dismissed")
     }
 }

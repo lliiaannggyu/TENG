@@ -224,6 +224,11 @@ class FileManagerViewModel(app: Application) : AndroidViewModel(app) {
 
     // ---------------------------------------------------------------- 设备存储访问
 
+    /** 用户点了首页引导的“暂不开启”：持久化后首页不再自动显示该提示。 */
+    fun dismissStorageGuide() {
+        viewModelScope.launch { prefs.setStorageGuideDismissed(true) }
+    }
+
     /** 首页「浏览文件」直达设备存储；未授权则先引导开启。 */
     fun openDeviceStorage() {
         val root = fs.deviceStorageRoot()

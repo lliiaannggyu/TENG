@@ -25,6 +25,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
 import androidx.wear.compose.foundation.lazy.rememberScalingLazyListState
 import androidx.wear.compose.material3.Card
+import androidx.wear.compose.material3.CompactButton
 import androidx.wear.compose.material3.LinearProgressIndicator
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.ScreenScaffold
@@ -52,6 +53,7 @@ fun HomeScreen(vm: FileManagerViewModel) {
     val scheme = MaterialTheme.colorScheme
     val volume by vm.volume.collectAsStateWithLifecycle()
     val storageAccess by vm.storageAccess.collectAsStateWithLifecycle()
+    val prefs by vm.prefsState.collectAsStateWithLifecycle()
     val trashItems by vm.trashItems.collectAsStateWithLifecycle()
     val state = rememberScalingLazyListState()
 
@@ -67,9 +69,10 @@ fun HomeScreen(vm: FileManagerViewModel) {
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            // 未获得设备存储访问权时，把「开启」放在首屏第一项——
-            // 以前这个入口埋在设置页里，用户打开只看到应用私有目录，等于没用。
-            if (!storageAccess) {
+            // 仅在「未授权 + 用户还没点过“暂不开启”」时出现：
+            // 以前这条常驻首屏第一项，每次打开应用都在，像反复弹权限提示；
+            // 现在给用户一个“暂不开启”的出口，点过一次就不再打扰，已授权则从不显示。
+            if (!storageAccess && !prefs.storageGuideDismissed) {
                 item(key = "grantStorage") {
                     MenuCard(
                         icon = Icons.Filled.Lock,
@@ -77,6 +80,18 @@ fun HomeScreen(vm: FileManagerViewModel) {
                         subtitle = "不开启只能看应用私有文件",
                         accent = scheme.error,
                     ) { vm.requestAllFilesAccess() }
+                }
+                item(key = "grantStorageDismiss") {
+                    CompactButton(
+                        onClick = { vm.dismissStorageGuide() },
+                        modifier = Modifier.fillMaxWidth(0.6f),
+                    ) {
+                        Text(
+                            text = "暂不开启",
+                            style = MaterialTheme.typography.labelMedium,
+                            maxLines = 1,
+                        )
+                    }
                 }
             }
 
