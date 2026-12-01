@@ -261,6 +261,11 @@ class FileManagerViewModel(app: Application) : AndroidViewModel(app) {
         if (!wasGranted && granted) {
             _message.value = "已开启设备存储访问，点「浏览文件」即可查看全部文件"
         }
+        // 从「安装未知来源」设置页返回：权限已开则自动继续刚才被中断的安装
+        if (pendingInstall && apkTool.canInstallPackages()) {
+            pendingInstall = false
+            requestInstall()
+        }
     }
 
     fun refreshRoots() {
@@ -778,6 +783,9 @@ class FileManagerViewModel(app: Application) : AndroidViewModel(app) {
     private val _apkLoading = MutableStateFlow(false)
     val apkLoading: StateFlow<Boolean> = _apkLoading.asStateFlow()
 
+    /** 用户已前往系统设置授权「安装未知来源」，返回应用后自动续装，无需再点一次。 */
+    private var pendingInstall = false
+
     fun inspectApk(entry: FileEntry) {
         _apkLoading.value = true
         viewModelScope.launch {
@@ -791,14 +799,17 @@ class FileManagerViewModel(app: Application) : AndroidViewModel(app) {
     fun requestInstall() {
         val info = _apkInfo.value ?: return
         if (!info.canInstall) {
-            if (!apkTool.canInstallPackages()) {
-                apkTool.openUnknownSourcesSettings()
-                _message.value = "请允许本应用安装未知来源应用"
-            } else {
-                _message.value = info.blockReason ?: "无法安装"
-            }
+            _message.value = info.blockReason ?: "无法安装"
             return
         }
+        // 未授予「安装未知来源」：不是失败，而是先引导授权，返回后自动续装。
+        if (!apkTool.canInstallPackages()) {
+            pendingInstall = true
+            apkTool.openUnknownSourcesSettings()
+            _message.value = "请开启「允许安装未知来源应用」，返回后自动继续"
+            return
+        }
+        pendingInstall = false
         _confirm.value = ConfirmSpec(
             kind = ConfirmKind.INSTALL,
             title = "安装 ${info.label ?: info.packageName}",

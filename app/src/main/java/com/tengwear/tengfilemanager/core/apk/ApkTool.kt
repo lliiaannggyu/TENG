@@ -9,6 +9,7 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
+import androidx.core.content.FileProvider
 import com.tengwear.tengfilemanager.core.fs.StorageGateway
 import com.tengwear.tengfilemanager.core.model.FileEntry
 import com.tengwear.tengfilemanager.core.util.formatBytes
@@ -60,6 +61,8 @@ class ApkTool(
         val installedSignerDigest: String?,
         val blockReason: String?,
         val warnings: List<String>,
+        /** 「安装未知来源应用」是否已授权；false 时安装按钮仍可点，点击会先引导授权再自动续装。 */
+        val installPermissionGranted: Boolean = true,
     ) {
         val signatureShort: String get() = signerDigests.firstOrNull()?.take(16) ?: "未知"
         val signatureMatchesInstalled: Boolean
@@ -153,8 +156,11 @@ class ApkTool(
         if (obb.isNotEmpty()) warnings += "同目录有 OBB 数据包，系统安装器不会自动放入 obb 目录"
 
         val minSdk = archiveInfo.applicationInfo?.minSdkVersion ?: 0
+        // 注意：「未允许安装未知来源应用」不是"无法安装"的硬阻断，而是可引导恢复的权限状态。
+        // 以前把它写进 blockReason，会让安装按钮永久禁用 → 用户点不动 → 自然呼不出系统安装器，
+        // 表现出来就是"每次打开 APK 都提示权限、点安装又没反应"。这里把它移出阻断项，
+        // 改由 installPermissionGranted 字段告知 UI「点了会先引导授权」。
         val blockReason = when {
-            !pm.canRequestPackageInstalls() -> "未允许安装未知来源应用，请先在设置中授权"
             minSdk > Build.VERSION.SDK_INT -> "该应用要求 Android API $minSdk，当前设备为 ${Build.VERSION.SDK_INT}"
             signers.isEmpty() -> "安装包未签名，系统会拒绝安装"
             else -> null
@@ -181,6 +187,7 @@ class ApkTool(
             installedSignerDigest = installedSigner,
             blockReason = blockReason,
             warnings = warnings,
+            installPermissionGranted = pm.canRequestPackageInstalls(),
         )
     }
 
@@ -206,8 +213,12 @@ class ApkTool(
         }
         return runCatching {
             if (info.splitUris.isEmpty()) {
+                // 关键：设备存储里的 APK 是 file:// URI，直接交给系统安装器会抛
+                // FileUriExposedException（Android 7+ 禁止跨应用暴露 file://），
+                // 表现就是"点了安装没反应 / 呼不出安装器"。统一落到 cache 再用 FileProvider 暴露。
+                val apkUri = providerUriFor(info)
                 val intent = Intent(Intent.ACTION_VIEW).apply {
-                    setDataAndType(info.uri, APK_MIME)
+                    setDataAndType(apkUri, APK_MIME)
                     addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
                 }
                 context.startActivity(intent)
@@ -217,6 +228,29 @@ class ApkTool(
                 null
             }
         }.getOrElse { t -> t.message?.take(60) ?: "无法启动安装器" }
+    }
+
+    /**
+     * 把待安装的 APK 落到 cache/apk-stage，再用 FileProvider 换成 content:// URI。
+     * · file:// 来源（设备存储）必须先复制，否则跨应用打开触发 FileUriExposedException；
+     * · content:// 来源（SAF）也统一复制，避免个别安装器对第三方 content Uri 授权兼容性差。
+     */
+    private fun providerUriFor(info: ApkInfo): Uri {
+        val dir = File(context.cacheDir, STAGE).apply { mkdirs() }
+        val out = File(dir, "install-${info.displayName.hashCode().toUInt()}.apk")
+        when (info.uri.scheme) {
+            "content" -> fs.openInput(info.uri).use { input ->
+                out.outputStream().use { output -> input.copyTo(output, 128 * 1024) }
+            }
+            else -> {
+                val src = File(info.uri.path ?: throw IllegalStateException("安装包路径无效"))
+                if (src.absolutePath.startsWith(context.cacheDir.absolutePath) && src.exists()) {
+                    return FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", src)
+                }
+                src.copyTo(out, overwrite = true)
+            }
+        }
+        return FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", out)
     }
 
     private fun installMultiApk(info: ApkInfo) {

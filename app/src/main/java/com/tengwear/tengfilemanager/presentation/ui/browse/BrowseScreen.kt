@@ -76,14 +76,18 @@ fun BrowseScreen(vm: FileManagerViewModel, location: Location) {
     ScreenScaffold(
         scrollState = state,
         edgeButton = {
-            EdgeButton(
-                onClick = { vm.navigate(Screen.QuickMenu) },
-                buttonSize = EdgeButtonSize.Small,
-            ) {
-                Icon(
-                    imageVector = Icons.Filled.MoreVert,
-                    contentDescription = "快捷菜单",
-                )
+            // 选择态时底部操作条已含「更多」入口，隐藏 EdgeButton，
+            // 避免两个 ⋯ 混在一起、也把底部空间让给操作条，减少圆屏边缘裁切。
+            if (!selection.active) {
+                EdgeButton(
+                    onClick = { vm.navigate(Screen.QuickMenu) },
+                    buttonSize = EdgeButtonSize.Small,
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.MoreVert,
+                        contentDescription = "快捷菜单",
+                    )
+                }
             }
         },
     ) { padding ->
@@ -92,8 +96,8 @@ fun BrowseScreen(vm: FileManagerViewModel, location: Location) {
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(
                 top = padding.calculateTopPadding(),
-                // 选择态底部有操作条，列表要让出一截，否则末行会被压在按钮下面
-                bottom = padding.calculateBottomPadding() + if (selection.active) 64.dp else 0.dp,
+                // 选择态底部有操作条，列表要让出一整条（操作条 + 间距），否则末行会被压在按钮下面
+                bottom = padding.calculateBottomPadding() + if (selection.active) 110.dp else 0.dp,
             ),
             // 官方文档：ScreenScaffold 与 EdgeButton 配套时应关闭自动居中
             autoCentering = null,
@@ -153,16 +157,18 @@ fun BrowseScreen(vm: FileManagerViewModel, location: Location) {
             visible = selection.active,
             enter = slideInVertically(tween(220)) { it } + fadeIn(tween(180)),
             exit = slideOutVertically(tween(180)) { it } + fadeOut(tween(140)),
-            // 让出底部 EdgeButton 的高度，操作条浮在它上方
+            // 选择态下 EdgeButton 已隐藏，操作条可更贴近底部；仍留一点边距避让圆角
             modifier = Modifier
                 .align(Alignment.BottomCenter)
-                .padding(bottom = 64.dp),
+                .padding(bottom = 40.dp),
         ) {
             Box {
                 SelectionScrim()
                 SelectionActionBar(
                     onCopy = { vm.copySelection(cut = false) },
+                    onCut = { vm.copySelection(cut = true) },
                     onDelete = { vm.requestDelete(vm.selectedEntries()) },
+                    onMore = { vm.navigate(Screen.QuickMenu) },
                     onCancel = { vm.clearSelection() },
                     modifier = Modifier.align(Alignment.BottomCenter),
                 )

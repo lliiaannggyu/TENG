@@ -329,7 +329,11 @@ fun ApkScreen(vm: FileManagerViewModel, entry: FileEntry) {
                         modifier = Modifier.fillMaxWidth(0.6f),
                     ) {
                         Text(
-                            text = if (apk.canInstall) "安装" else "处理问题后安装",
+                            text = when {
+                                !apk.canInstall -> "处理问题后安装"
+                                !apk.installPermissionGranted -> "允许后安装"
+                                else -> "安装"
+                            },
                             maxLines = 1,
                         )
                     }

@@ -11,6 +11,7 @@ import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,11 +21,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -239,24 +242,25 @@ fun SelectionScrim(modifier: Modifier = Modifier, height: Dp = 96.dp) {
 /**
  * 选择态操作条。
  *
- * 三个动作用官方 [IconButton]（图标 24dp、容器 52dp、按下形变与涟漪都是官方实现）：
- * 复制 / 删除 / **取消**。取消必须常驻——手表上误触长按就进选择态的概率不低，
- * 没有一个明显的"取消"出口，用户只能靠返回键，而返回键在圆屏上是个不显眼的手势。
- *
- * 其余批量动作（剪切 / 压缩 / 分享 / 全选）走浏览页底部的官方 EdgeButton
- * 进快捷菜单——M3E 的 ButtonGroup 官方指南也是"一组不超过 3 个按钮"。
+ * 五个动作：复制 / 剪切 / 删除 / **更多** / 取消，全部是官方 [IconButton]。
+ *  · 「更多」直达快捷菜单的批量页（重命名 / 压缩 / 分享 / 发送 / 全选 / 退出选择），
+ *    这样常用动作（复制/剪切/删除）一步可达，长尾动作不被"藏没"；
+ *  · 「取消」必须常驻——手表误触长按进选择态的概率不低，要有明显出口；
+ *  · 圆屏宽度有限、不同表盘尺寸差异大，整条用横向滚动兜底，保证任意设备都能滑到末端按钮。
  */
 @Composable
 fun SelectionActionBar(
     modifier: Modifier = Modifier,
     onCopy: () -> Unit,
+    onCut: () -> Unit,
     onDelete: () -> Unit,
+    onMore: () -> Unit,
     onCancel: () -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
     Row(
-        modifier = modifier,
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        modifier = modifier.horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(2.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         IconButton(onClick = onCopy) {
@@ -265,11 +269,23 @@ fun SelectionActionBar(
                 contentDescription = "复制",
             )
         }
+        IconButton(onClick = onCut) {
+            Icon(
+                painter = painterResource(R.drawable.ic_content_cut),
+                contentDescription = "剪切",
+            )
+        }
         IconButton(onClick = onDelete) {
             Icon(
                 imageVector = Icons.Filled.Delete,
                 contentDescription = "删除",
                 tint = scheme.error,
+            )
+        }
+        IconButton(onClick = onMore) {
+            Icon(
+                imageVector = Icons.Filled.MoreVert,
+                contentDescription = "更多操作",
             )
         }
         IconButton(onClick = onCancel) {
