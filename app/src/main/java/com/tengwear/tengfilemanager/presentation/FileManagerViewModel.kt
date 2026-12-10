@@ -163,6 +163,13 @@ class FileManagerViewModel(app: Application) : AndroidViewModel(app) {
     private val _storageAccess = MutableStateFlow(false)
     val storageAccess: StateFlow<Boolean> = _storageAccess.asStateFlow()
 
+    /** 是否已完成首次权限检测。用于区分「冷启动首次读状态」和「用户真的刚授权」。 */
+    private var storageAccessKnown = false
+
+    /** 首次权限检测是否已完成。UI 在 false 期间不展示任何授权引导，避免冷启动闪一下。 */
+    private val _storageReady = MutableStateFlow(false)
+    val storageReady: StateFlow<Boolean> = _storageReady.asStateFlow()
+
     private val _volume = MutableStateFlow(0L to 0L)
     val volume: StateFlow<Pair<Long, Long>> = _volume.asStateFlow()
 
@@ -215,6 +222,7 @@ class FileManagerViewModel(app: Application) : AndroidViewModel(app) {
                 _roots.value = repo.roots()
                 _volume.value = repo.volumeUsage()
             }
+            _storageReady.value = true
             prefs.flow.collect { p ->
                 _prefsState.value = p
                 if (_roots.value.isEmpty()) _roots.value = repo.roots()
@@ -263,9 +271,13 @@ class FileManagerViewModel(app: Application) : AndroidViewModel(app) {
         val wasGranted = _storageAccess.value
         _storageAccess.value = granted
         refreshRoots()
-        if (!wasGranted && granted) {
+        // 冷启动时 _storageAccess 初值必然是 false，直接比较会误判成"刚刚授权"，
+        // 于是每次打开应用都弹一次提示。首次检测只记录状态、不提示；
+        // 只有确实从"未授权"变成"已授权"才提示一次。
+        if (storageAccessKnown && !wasGranted && granted) {
             _message.value = "已开启设备存储访问，点「浏览文件」即可查看全部文件"
         }
+        storageAccessKnown = true
         // 从「安装未知来源」设置页返回：权限已开则自动继续刚才被中断的安装
         if (pendingInstall && apkTool.canInstallPackages()) {
             pendingInstall = false
@@ -280,6 +292,7 @@ class FileManagerViewModel(app: Application) : AndroidViewModel(app) {
                 _roots.value = repo.roots()
                 _volume.value = repo.volumeUsage()
             }
+            _storageReady.value = true
         }
     }
 

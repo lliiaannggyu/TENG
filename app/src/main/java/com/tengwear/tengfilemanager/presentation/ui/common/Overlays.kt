@@ -167,21 +167,28 @@ fun MessageOverlay(text: String, onDismiss: () -> Unit) {
         onDismiss()
     }
     Dialog(visible = true, onDismissRequest = onDismiss) {
+        // 外层撑满可用区域再居中：只给卡片自身约束时，Dialog 会把内容贴在顶部，
+        // 圆屏上第一行会顶到表盘边缘被裁掉。
         Box(
-            modifier = Modifier
-                .widthIn(max = 180.dp)
-                .clip(RoundedCornerShape(28.dp))
-                .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-                .padding(horizontal = 14.dp, vertical = 10.dp),
+            modifier = Modifier.fillMaxSize(),
             contentAlignment = Alignment.Center,
         ) {
-            Text(
-                text = text,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurface,
-                textAlign = TextAlign.Center,
-                maxLines = 3,
-            )
+            Box(
+                modifier = Modifier
+                    .widthIn(max = 180.dp)
+                    .clip(RoundedCornerShape(28.dp))
+                    .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = text,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    textAlign = TextAlign.Center,
+                    maxLines = 3,
+                )
+            }
         }
     }
 }

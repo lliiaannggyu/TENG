@@ -1,11 +1,5 @@
 package com.tengwear.tengfilemanager.presentation.ui.browse
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -13,7 +7,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.MoreVert
@@ -40,8 +33,6 @@ import com.tengwear.tengfilemanager.presentation.FileManagerViewModel
 import com.tengwear.tengfilemanager.presentation.Screen
 import com.tengwear.tengfilemanager.presentation.ui.common.EmptyState
 import com.tengwear.tengfilemanager.presentation.ui.common.FileCard
-import com.tengwear.tengfilemanager.presentation.ui.common.SelectionActionBar
-import com.tengwear.tengfilemanager.presentation.ui.common.SelectionScrim
 
 /**
  * 文件浏览页 —— 全应用的核心界面。
@@ -76,13 +67,26 @@ fun BrowseScreen(vm: FileManagerViewModel, location: Location) {
     ScreenScaffold(
         scrollState = state,
         edgeButton = {
-            // 选择态时底部操作条已含「更多」入口，隐藏 EdgeButton，
-            // 避免两个 ⋯ 混在一起、也把底部空间让给操作条，减少圆屏边缘裁切。
-            if (!selection.active) {
-                EdgeButton(
-                    onClick = { vm.navigate(Screen.QuickMenu) },
-                    buttonSize = EdgeButtonSize.Small,
-                ) {
+            // 底部边缘按钮位（悬浮按钮），由 ScreenScaffold 负责圆屏避让。
+            // 选择态：显示已选数量的悬浮按钮 —— 点进批量功能列表；
+            // 普通态：⋯ 打开当前目录的快捷菜单。
+            EdgeButton(
+                onClick = { vm.navigate(Screen.QuickMenu) },
+                buttonSize = EdgeButtonSize.Small,
+            ) {
+                if (selection.active) {
+                    // 选中数量直接写在按钮上，不用回头数列表里勾了几个
+                    Box(
+                        modifier = Modifier.fillMaxSize(),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            text = selection.count.toString(),
+                            style = MaterialTheme.typography.labelMedium,
+                            maxLines = 1,
+                        )
+                    }
+                } else {
                     Icon(
                         imageVector = Icons.Filled.MoreVert,
                         contentDescription = "快捷菜单",
@@ -96,8 +100,8 @@ fun BrowseScreen(vm: FileManagerViewModel, location: Location) {
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(
                 top = padding.calculateTopPadding(),
-                // 选择态底部有操作条，列表要让出一整条（操作条 + 间距），否则末行会被压在按钮下面
-                bottom = padding.calculateBottomPadding() + if (selection.active) 110.dp else 0.dp,
+                // 底部悬浮按钮由 Scaffold 自己留白，列表无需额外让位
+                bottom = padding.calculateBottomPadding(),
             ),
             // 官方文档：ScreenScaffold 与 EdgeButton 配套时应关闭自动居中
             autoCentering = null,
@@ -148,29 +152,6 @@ fun BrowseScreen(vm: FileManagerViewModel, location: Location) {
                     } else {
                         null
                     },
-                )
-            }
-        }
-
-        // ④ 选择态操作条：滑入动画，浮在 EdgeButton 上方
-        AnimatedVisibility(
-            visible = selection.active,
-            enter = slideInVertically(tween(220)) { it } + fadeIn(tween(180)),
-            exit = slideOutVertically(tween(180)) { it } + fadeOut(tween(140)),
-            // 选择态下 EdgeButton 已隐藏，操作条可更贴近底部；仍留一点边距避让圆角
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .padding(bottom = 40.dp),
-        ) {
-            Box {
-                SelectionScrim()
-                SelectionActionBar(
-                    onCopy = { vm.copySelection(cut = false) },
-                    onCut = { vm.copySelection(cut = true) },
-                    onDelete = { vm.requestDelete(vm.selectedEntries()) },
-                    onMore = { vm.navigate(Screen.QuickMenu) },
-                    onCancel = { vm.clearSelection() },
-                    modifier = Modifier.align(Alignment.BottomCenter),
                 )
             }
         }

@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -184,7 +185,7 @@ fun FileCard(
             },
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxSize(),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
@@ -219,83 +220,6 @@ fun FileEntry.secondaryLabel(): String {
     return if (isDirectory) "文件夹" else "$size · $time"
 }
 
-/**
- * 选择态底部压暗层。
- *
- * 列表还会从操作条下面滚过，不压暗的话按钮之间的空隙会露出文件名，
- * 看起来像排版错位而不是"浮在内容之上"。
- */
-@Composable
-fun SelectionScrim(modifier: Modifier = Modifier, height: Dp = 96.dp) {
-    Box(
-        modifier = modifier
-            .fillMaxWidth()
-            .height(height)
-            .background(
-                Brush.verticalGradient(
-                    listOf(Color.Transparent, MaterialTheme.colorScheme.background),
-                ),
-            ),
-    )
-}
-
-/**
- * 选择态操作条。
- *
- * 五个动作：复制 / 剪切 / 删除 / **更多** / 取消，全部是官方 [IconButton]。
- *  · 「更多」直达快捷菜单的批量页（重命名 / 压缩 / 分享 / 发送 / 全选 / 退出选择），
- *    这样常用动作（复制/剪切/删除）一步可达，长尾动作不被"藏没"；
- *  · 「取消」必须常驻——手表误触长按进选择态的概率不低，要有明显出口；
- *  · 圆屏宽度有限、不同表盘尺寸差异大，整条用横向滚动兜底，保证任意设备都能滑到末端按钮。
- */
-@Composable
-fun SelectionActionBar(
-    modifier: Modifier = Modifier,
-    onCopy: () -> Unit,
-    onCut: () -> Unit,
-    onDelete: () -> Unit,
-    onMore: () -> Unit,
-    onCancel: () -> Unit,
-) {
-    val scheme = MaterialTheme.colorScheme
-    Row(
-        modifier = modifier.horizontalScroll(rememberScrollState()),
-        horizontalArrangement = Arrangement.spacedBy(2.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        IconButton(onClick = onCopy) {
-            Icon(
-                painter = painterResource(R.drawable.ic_content_copy),
-                contentDescription = "复制",
-            )
-        }
-        IconButton(onClick = onCut) {
-            Icon(
-                painter = painterResource(R.drawable.ic_content_cut),
-                contentDescription = "剪切",
-            )
-        }
-        IconButton(onClick = onDelete) {
-            Icon(
-                imageVector = Icons.Filled.Delete,
-                contentDescription = "删除",
-                tint = scheme.error,
-            )
-        }
-        IconButton(onClick = onMore) {
-            Icon(
-                imageVector = Icons.Filled.MoreVert,
-                contentDescription = "更多操作",
-            )
-        }
-        IconButton(onClick = onCancel) {
-            Icon(
-                imageVector = Icons.Filled.Close,
-                contentDescription = "取消",
-            )
-        }
-    }
-}
 
 /** 空态。用 M3E 的排版档位，不自己画插画——手表上空态的插画只会挤占列表空间。 */
 @Composable
@@ -445,7 +369,7 @@ private fun MenuCard(
             .height(ListRowHeight),
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxSize(),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {

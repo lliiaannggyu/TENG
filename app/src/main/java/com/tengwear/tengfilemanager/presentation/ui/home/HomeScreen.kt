@@ -53,6 +53,7 @@ fun HomeScreen(vm: FileManagerViewModel) {
     val scheme = MaterialTheme.colorScheme
     val volume by vm.volume.collectAsStateWithLifecycle()
     val storageAccess by vm.storageAccess.collectAsStateWithLifecycle()
+    val storageReady by vm.storageReady.collectAsStateWithLifecycle()
     val prefs by vm.prefsState.collectAsStateWithLifecycle()
     val trashItems by vm.trashItems.collectAsStateWithLifecycle()
     val state = rememberScalingLazyListState()
@@ -69,10 +70,10 @@ fun HomeScreen(vm: FileManagerViewModel) {
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            // 仅在「未授权 + 用户还没点过“暂不开启”」时出现：
-            // 以前这条常驻首屏第一项，每次打开应用都在，像反复弹权限提示；
-            // 现在给用户一个“暂不开启”的出口，点过一次就不再打扰，已授权则从不显示。
-            if (!storageAccess && !prefs.storageGuideDismissed) {
+            // 仅在「首次权限检测已完成 + 未授权 + 用户还没点过“暂不开启”」时出现：
+            // 检测完成前（storageReady=false）不渲染，否则冷启动首帧会闪一下引导；
+            // 已授权则从不显示。
+            if (storageReady && !storageAccess && !prefs.storageGuideDismissed) {
                 item(key = "grantStorage") {
                     MenuCard(
                         icon = Icons.Filled.Lock,
